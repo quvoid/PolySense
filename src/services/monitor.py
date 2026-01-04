@@ -60,11 +60,41 @@ class TradeMonitor:
         logger.info("Stopping Trade Monitor...")
         self._stop_event.set()
         if self._running_task:
-            await self._running_task
+            try:
+                await self._running_task
+            except asyncio.CancelledError:
+                pass
             self._running_task = None
         logger.info("Trade Monitor stopped.")
 
     async def _loop(self):
+        """
+        Main loop dispatcher.
+        """
+        if hasattr(self.client, 'stream_trades'):
+            logger.info("Using Streaming Mode")
+            await self._streaming_loop()
+        else:
+            logger.info("Using Polling Mode")
+            await self._polling_loop()
+
+    async def _streaming_loop(self):
+        """
+        The main infinite streaming loop.
+        """
+        try:
+            async for trade in self.client.stream_trades():
+                if self._stop_event.is_set():
+                    break
+                await self._process_trades([trade])
+        except asyncio.CancelledError:
+            logger.info("Streaming loop cancelled.")
+        except Exception as e:
+            logger.error(f"Stream error: {e}", exc_info=True)
+        finally:
+            logger.info("Streaming loop finished.")
+
+    async def _polling_loop(self):
         """
         The main infinite polling loop.
         """
@@ -109,31 +139,37 @@ class TradeMonitor:
         
         if new_trades:
             logger.info(f"Monitor: Processed {len(new_trades)} new trades. Total in memory: {len(self.trades)}")
-            # FUTURE: Emit events / call signal engine here
-            for t in new_trades:
-                if self.storage:
-                    await self.storage.save_trade(t)
-                if self.analyzer:
-                    await self.analyzer.process_trade(t)
-                
-                if self.signal_engine:
-                    # We need the wallet object for rules like FreshWhale
-                    # Ideally analyzer handles this, but for loose coupling we fetch here or reuse
-                    # For MVP, let's just fetch simplified or rely on what we have.
-                    # Actually, BaseRule.evaluate expects a Wallet ORM object.
-                    # We can fetch it briefly.
-                    async with AsyncSessionLocal() as session:
-                        result = await session.execute(select(Wallet).where(Wallet.address == t.maker_address))
-                        maker_wallet = result.scalar_one_or_none()
-                        
-                        # Process Maker (most interesting typically)
-                        signal = await self.signal_engine.process_trade(t, maker_wallet)
-                        
-                        if signal and self.alert_service:
-                            await self.alert_service.send_alert(signal, t, maker_wallet)
+            await self._process_trades(new_trades)
+
+    async def _process_trades(self, trades: List[Trade]):
+        """
+        Shared logic for processing a batch of trades.
+        """
+        for t in trades:
+            if self.storage:
+                await self.storage.save_trade(t)
+            if self.analyzer:
+                await self.analyzer.process_trade(t)
             
-            # Simple log for "live" feel
-            latest = new_trades[0]
+            if self.signal_engine:
+                # We need the wallet object for rules like FreshWhale
+                # Ideally analyzer handles this, but for loose coupling we fetch here or reuse
+                # For MVP, let's just fetch simplified or rely on what we have.
+                async with AsyncSessionLocal() as session:
+                    result = await session.execute(select(Wallet).where(Wallet.address == t.maker_address))
+                    maker_wallet = result.scalar_one_or_none()
+                    
+                    # Process Maker (most interesting typically)
+                    signal = await self.signal_engine.process_trade(t, maker_wallet)
+                    
+                    if signal and self.alert_service:
+                        await self.alert_service.send_alert(signal, t, maker_wallet)
+            
+            # Simple log - just log the trade being processed if it's a single stream
+            logger.debug(f"Processed trade: {t.value_usdc:.2f} on {t.market_id[:10]}")
+
+        if trades:
+            latest = trades[-1]
             logger.info(f"Latest: {latest.side} ${latest.value_usdc:.2f} on market {latest.market_id[:10]}...")
 
     def get_snapshot(self) -> List[Trade]:

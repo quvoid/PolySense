@@ -30,8 +30,27 @@ async def main():
     await init_db()
     
     # Initialize Core Components
-    # client = PolymarketClient()
-    client = MockPolymarketClient() # Usage of Mock Client for dev without keys
+    # client = MockPolymarketClient() 
+    from src.clients.real_client import RealPolymarketClient
+    client = RealPolymarketClient()
+    
+    # Pre-fetch markets to populate ID map
+    logger.info("Fetching active markets from CLOB...")
+    markets = await client.get_markets()
+    
+    # Extract asset IDs for subscription
+    # We need to map all outcome tokens
+    asset_ids = []
+    for m in markets:
+        asset_ids.extend(m.outcome_ids)
+        
+    # Limit to e.g., 50 assets to prevent massive sub message
+    asset_ids = asset_ids[:50]
+    
+    # We need to pass these to monitor or client to subscribe
+    # The monitor logic calls client.get_trades usually, or streams.
+    # The client needs to be subscribed.
+    
     storage = StorageService()
     analyzer = WalletAnalyzer()
     signal_engine = SignalEngine()
@@ -47,9 +66,23 @@ async def main():
         analyzer=analyzer, 
         signal_engine=signal_engine, 
         alert_service=alert_service,
-        poll_interval=2, 
+        poll_interval=1.0, # Faster polling/streaming
         max_memory_trades=1000
     )
+    
+    # Hack: Pre-subscribe in background or right here
+    # Since RealPolymarketClient.stream_trades handles connection,
+    # we should ideally inject the subscription list into the client
+    # so it sends it ON CONNECT.
+    # Let's add a property or method to Client to store "to_subscribe" list.
+    # Modifying Client slightly next step or assuming manual sub works if loop starts.
+    # But Monitor.start() calls _fetch_and_process which iterates stream.
+    # So we must queue subscription.
+    
+    # Quick fix: Send subscription just after start? No, loop blocks.
+    # Solution: We will subclass or modify RealClient to accept `initial_asset_ids` in init/set.
+    
+    client.subscription_targets = asset_ids
     
     # Start Services
     await monitor.start()

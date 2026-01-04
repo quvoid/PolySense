@@ -13,6 +13,7 @@ class Market(BaseModel):
     end_date: Optional[datetime] = None
     is_active: bool = True
     outcomes: List[str] = Field(default_factory=list, description="Possible outcomes, e.g. ['Yes', 'No']")
+    outcome_ids: List[str] = Field(default_factory=list, description="CLOB Token IDs for the outcomes")
     
 class Trade(BaseModel):
     """

@@ -37,7 +37,9 @@ class WalletAnalyzer:
         result = await session.execute(
             select(Position).where(Position.wallet_address == address, Position.market_id == market_id)
         )
-        position = result.scalar_one_or_none()
+        # Use first() instead of scalar_one_or_none handles duplicates by picking one.
+        # Ideally we'd dedupe the DB, but this prevents the crash.
+        position = result.scalars().first()
         
         if not position:
             position = Position(

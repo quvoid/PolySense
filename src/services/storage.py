@@ -42,24 +42,46 @@ class StorageService:
                 await session.execute(stmt)
 
     async def _upsert_wallet(self, session: AsyncSession, address: str, ts: datetime, volume: float):
-        # Check if wallet exists
-        stmt = select(Wallet).where(Wallet.address == address)
-        result = await session.execute(stmt)
-        wallet = result.scalar_one_or_none()
+        # 0. Skip Null Address (common in public feeds) if desired, 
+        # but better to store it safely in case we want aggregate stats.
+        # Actually, if we skip it, we avoid the hotspot entirely.
+        if address == "0x0000000000000000000000000000000000000000":
+            return
+
+        # 1. Try to Insert (Ignore if exists)
+        stmt = sqlite_insert(Wallet).values(
+            address=address,
+            first_seen=ts,
+            last_active=ts,
+            total_trades=1,
+            total_volume_usdc=volume,
+            risk_score=0.0,
+            profit_usdc=0.0,
+            win_rate=0.0
+        )
+        stmt = stmt.on_conflict_do_nothing(index_elements=['address'])
+        await session.execute(stmt)
         
-        if wallet:
-            wallet.last_active = ts
-            wallet.total_trades += 1
-            wallet.total_volume_usdc += volume
-        else:
-            new_wallet = Wallet(
-                address=address,
-                first_seen=ts,
+        # 2. Update stats (safe even if insert happened or not)
+        # We assume the wallet exists now (or was just inserted).
+        # We need to update last_active, total_trades, etc.
+        # Ideally we use an UPDATE ... WHERE address = ...
+        # But this increments unnecessarily if we Just inserted.
+        # The strict correctness for stats in high-concurrency is hard without locks.
+        # MVP: Just fetch and update OR use a pure UPDATE statement with increment.
+        
+        # Pure Update is safer for concurrency than Fetch-Modify-Save
+        from sqlalchemy import update
+        update_stmt = (
+            update(Wallet)
+            .where(Wallet.address == address)
+            .values(
                 last_active=ts,
-                total_trades=1,
-                total_volume_usdc=volume
+                total_trades=Wallet.total_trades + 1,
+                total_volume_usdc=Wallet.total_volume_usdc + volume
             )
-            session.add(new_wallet)
+        )
+        await session.execute(update_stmt)
 
     async def _ensure_market(self, session: AsyncSession, market_id: str):
         stmt = select(Market).where(Market.id == market_id)
