@@ -12,6 +12,7 @@ class PolymarketClient:
     Handles session management, error logging, and data parsing.
     """
     GAMMA_URL = "https://gamma-api.polymarket.com"
+    CLOB_URL = "https://clob.polymarket.com"
     DATA_URL = "https://data-api.polymarket.com"
 
     def __init__(self, session: Optional[aiohttp.ClientSession] = None):
@@ -77,7 +78,7 @@ class PolymarketClient:
                     try:
                         trade = Trade(
                             id=t.get("id", str(t.get("timestamp"))),
-                            market_id=t.get("market"),
+                            market_id=t.get("market") or t.get("conditionId"),
                             timestamp=t.get("timestamp"),
                             maker_address=t.get("maker"),
                             taker_address=t.get("taker"),
@@ -85,7 +86,8 @@ class PolymarketClient:
                             price=float(t.get("price")),
                             size=float(t.get("size")),
                             value_usdc=float(t.get("price")) * float(t.get("size")),
-                            asset_id=t.get("asset")
+                            asset_id=t.get("asset"),
+                            slug=t.get("slug")
                         )
                         trades.append(trade)
                     except Exception as e:
@@ -103,3 +105,57 @@ class PolymarketClient:
         except Exception as e:
             logger.error(f"Unexpected error in get_recent_trades: {e}")
             return []
+
+    async def get_market(self, market_id: str) -> Optional[Market]:
+        """
+        Fetches market details from CLOB API by condition_id.
+        Returns a Market object if found, else None.
+        """
+        if not market_id:
+            return None
+
+        session = await self._get_session()
+        # Gamma API failed (422/404), CLOB API works with path param
+        url = f"{self.CLOB_URL}/markets/{market_id}"
+        
+        try:
+            async with session.get(url) as resp:
+                if resp.status == 200:
+                    m = await resp.json()
+                    # Response is a single market object
+                    try:
+                        # Ensure we get the condition_id (handle camelCase if needed)
+                        cid = m.get("condition_id") or m.get("conditionId")
+                        return Market(
+                            id=str(m.get("id")),
+                            condition_id=cid,
+                            slug=m.get("slug") or "",
+                            question=m.get("question") or "Unknown Question",
+                            end_date=m.get("end_date"),
+                            is_active=m.get("active", True),
+                            outcomes=eval(m.get("outcomes", "[]")) if isinstance(m.get("outcomes"), str) else m.get("outcomes", []),
+                            outcome_ids=eval(m.get("outcomePrices", "[]")) if isinstance(m.get("outcomePrices"), str) else []
+                        )
+                    except Exception as e:
+                        logger.error(f"Failed to parse Market model: {e}")
+                        return None
+                elif resp.status == 404:
+                     logger.warning(f"Market {market_id} not found in Gamma API.")
+                     return None
+                else:
+                    logger.error(f"Gamma API returned {resp.status} for market {market_id}")
+                    return None
+        except Exception as e:
+            logger.error(f"Error fetching market {market_id}: {e}")
+            return None
+
+    async def get_market_metadata(self, market_id: str) -> Optional[str]:
+        """
+        Resolves a Market ID (Condition ID or Token ID) to a human-readable question title.
+        Uses the Gamma API.
+        """
+        market = await self.get_market(market_id)
+        if market:
+            return market.question
+        return None
+

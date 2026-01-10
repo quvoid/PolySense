@@ -29,6 +29,7 @@ class Trade(BaseModel):
     size: float
     value_usdc: float
     asset_id: Optional[str] = None
+    slug: Optional[str] = None
     
     # Analysis fields
     is_large_trade: bool = False

@@ -1,0 +1,36 @@
+INFO:TestSubgraph:Testing Subgraph Client with Event Resolution...
+INFO:TestSubgraph:Fetching recent fills...
+INFO:TestSubgraph:Checking Fill 0xfe3480ff11e54716f65659f3340425adfe3383808c7f47af81e4488a9b76b29e_0xac6c08d173ff8749b8679092829432d89eb92c3d9f070c3ca5e57e3379446491
+INFO:TestSubgraph:  MakerAsset: 0
+INFO:TestSubgraph:  TakerAsset: 88797319406987703951681015267787670220724797303105796115372758768393460622156
+INFO:TestSubgraph:  Maker asset failed, trying taker asset...
+INFO:TestSubgraph:  -> Resolved Condition ID: 0x71b4c1c29ca87fc474bfbc9a842d67b54d5f5fa64ade89efba1ab6661e468f41
+INFO:TestSubgraph:  -> Event: Bitcoin Up or Down - January 10, 7:15AM-7:30AM ET
+
+INFO:TestSubgraph:Checking Fill 0xfe3480ff11e54716f65659f3340425adfe3383808c7f47af81e4488a9b76b29e_0xa163c9638fe5d3ae248c1cf722651382f3a17775a44801e0287db04fdd7405bf
+INFO:TestSubgraph:  MakerAsset: 0
+INFO:TestSubgraph:  TakerAsset: 32861394686373763847448357964805095892223994559204855574059545743293804487714
+INFO:TestSubgraph:  Maker asset failed, trying taker asset...
+INFO:TestSubgraph:  -> Resolved Condition ID: 0x71b4c1c29ca87fc474bfbc9a842d67b54d5f5fa64ade89efba1ab6661e468f41
+INFO:TestSubgraph:  -> Event: Bitcoin Up or Down - January 10, 7:15AM-7:30AM ET
+
+INFO:TestSubgraph:Checking Fill 0xfe3480ff11e54716f65659f3340425adfe3383808c7f47af81e4488a9b76b29e_0x60609a2f253fc37c55101180b835ea13eecef11e712ac95d0bde8e89c90878c6
+INFO:TestSubgraph:  MakerAsset: 0
+INFO:TestSubgraph:  TakerAsset: 32861394686373763847448357964805095892223994559204855574059545743293804487714
+INFO:TestSubgraph:  Maker asset failed, trying taker asset...
+INFO:TestSubgraph:  -> Resolved Condition ID: 0x71b4c1c29ca87fc474bfbc9a842d67b54d5f5fa64ade89efba1ab6661e468f41
+INFO:TestSubgraph:  -> Event: Bitcoin Up or Down - January 10, 7:15AM-7:30AM ET
+
+INFO:TestSubgraph:Checking Fill 0xf94d750be0eeccd2562f5bb5a67569e4e076a50302c72c9fc292aa224f968d3d_0xfb95b162560005352e51cbe7f1e0a3181a9ca515ea4284d8af494b3799e93744
+INFO:TestSubgraph:  MakerAsset: 32861394686373763847448357964805095892223994559204855574059545743293804487714
+INFO:TestSubgraph:  TakerAsset: 0
+INFO:TestSubgraph:  -> Resolved Condition ID: 0x71b4c1c29ca87fc474bfbc9a842d67b54d5f5fa64ade89efba1ab6661e468f41
+INFO:TestSubgraph:  -> Event: Bitcoin Up or Down - January 10, 7:15AM-7:30AM ET
+
+INFO:TestSubgraph:Checking Fill 0xf94d750be0eeccd2562f5bb5a67569e4e076a50302c72c9fc292aa224f968d3d_0x8a7b078ae771a63dbf1b8c220fef26e9499030bc9c68f87c58e7cf32c060a922
+INFO:TestSubgraph:  MakerAsset: 0
+INFO:TestSubgraph:  TakerAsset: 32861394686373763847448357964805095892223994559204855574059545743293804487714
+INFO:TestSubgraph:  Maker asset failed, trying taker asset...
+INFO:TestSubgraph:  -> Resolved Condition ID: 0x71b4c1c29ca87fc474bfbc9a842d67b54d5f5fa64ade89efba1ab6661e468f41
+INFO:TestSubgraph:  -> Event: Bitcoin Up or Down - January 10, 7:15AM-7:30AM ET
+

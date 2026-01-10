@@ -163,14 +163,32 @@ class TradeMonitor:
                     signal = await self.signal_engine.process_trade(t, maker_wallet)
                     
                     if signal and self.alert_service:
-                        await self.alert_service.send_alert(signal, t, maker_wallet)
+                        market_slug = t.slug
+                        if not market_slug:
+                            market = await self.client.get_market(t.market_id)
+                            market_slug = market.slug if market else None
+                        
+                        await self.alert_service.send_alert(signal, t, maker_wallet, market_slug)
             
             # Simple log - just log the trade being processed if it's a single stream
             logger.debug(f"Processed trade: {t.value_usdc:.2f} on {t.market_id[:10]}")
 
         if trades:
             latest = trades[-1]
-            logger.info(f"Latest: {latest.side} ${latest.value_usdc:.2f} on market {latest.market_id[:10]}...")
+            
+            # Resolve Market Question for readability
+            market_label = latest.market_id[:10]
+            if hasattr(self.client, 'get_market_metadata'):
+                # Check cache first if we implemented one, or just fetch
+                # For now, simplistic fetch for the log
+                try:
+                    question = await self.client.get_market_metadata(latest.market_id)
+                    if question:
+                        market_label = f"'{question}'"
+                except Exception:
+                    pass
+
+            logger.info(f"Latest: {latest.side} ${latest.value_usdc:.2f} on market {market_label}...")
 
     def get_snapshot(self) -> List[Trade]:
         """

@@ -84,11 +84,15 @@ class StorageService:
         await session.execute(update_stmt)
 
     async def _ensure_market(self, session: AsyncSession, market_id: str):
-        stmt = select(Market).where(Market.id == market_id)
-        result = await session.execute(stmt)
-        if not result.scalar_one_or_none():
-            # For now, create a placeholder market. Ideally we fetch metadata.
-            session.add(Market(id=market_id, question="Unknown Market", url="", active=True))
+        # Use upsert to avoid race conditions
+        stmt = sqlite_insert(Market).values(
+            id=market_id,
+            question="Unknown Market",
+            url="",
+            active=True
+        )
+        stmt = stmt.on_conflict_do_nothing(index_elements=['id'])
+        await session.execute(stmt)
 
     async def get_stats(self):
         async with AsyncSessionLocal() as session:

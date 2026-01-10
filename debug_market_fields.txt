@@ -1,0 +1,32 @@
+[
+  {
+    "name": "id",
+    "type": {
+      "name": null,
+      "kind": "NON_NULL",
+      "ofType": {
+        "name": "ID",
+        "kind": "SCALAR"
+      }
+    }
+  },
+  {
+    "name": "condition",
+    "type": {
+      "name": null,
+      "kind": "NON_NULL",
+      "ofType": {
+        "name": "String",
+        "kind": "SCALAR"
+      }
+    }
+  },
+  {
+    "name": "outcomeIndex",
+    "type": {
+      "name": "BigInt",
+      "kind": "SCALAR",
+      "ofType": null
+    }
+  }
+]

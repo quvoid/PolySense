@@ -1,0 +1,21 @@
+{
+  "proxyWallet": "0x7f69983eb28245bba0d5083502a78744a8f66162",
+  "side": "BUY",
+  "asset": "67582624350631661282852364954417207202361435871270074559877534677196634740373",
+  "conditionId": "0xc658024ec8d7a66d021488e82264fe04d8b78019bca70d422c98c7fe48e4e15a",
+  "size": 139,
+  "price": 0.45,
+  "timestamp": 1767596425,
+  "title": "Bitcoin Up or Down - January 5, 2:00AM-2:15AM ET",
+  "slug": "btc-updown-15m-1767596400",
+  "icon": "https://polymarket-upload.s3.us-east-2.amazonaws.com/BTC+fullsize.png",
+  "eventSlug": "btc-updown-15m-1767596400",
+  "outcome": "Up",
+  "outcomeIndex": 0,
+  "name": "Account88888",
+  "pseudonym": "Disguised-Duster",
+  "bio": "",
+  "profileImage": "",
+  "profileImageOptimized": "",
+  "transactionHash": "0x996b49f45624c5e782ab62576b201db0a622b3c434ec6259630a921317048701"
+}

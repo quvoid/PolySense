@@ -17,7 +17,7 @@ class DiscordAlertService:
         self._last_alert_time = 0
         self._min_interval = 2.0 # Max 1 alert per 2 seconds
 
-    async def send_alert(self, signal: Signal, trade: Trade, wallet: Optional[Wallet] = None):
+    async def send_alert(self, signal: Signal, trade: Trade, wallet: Optional[Wallet] = None, market_slug: Optional[str] = None):
         """
         Formats and sends a signal alert to Discord.
         """
@@ -33,7 +33,7 @@ class DiscordAlertService:
         self._last_alert_time = now
 
         try:
-            embed = self._build_embed(signal, trade, wallet)
+            embed = self._build_embed(signal, trade, wallet, market_slug)
             payload = {
                 "username": "PolySense Bot",
                 "avatar_url": "https://i.imgur.com/4M34hi2.png",
@@ -50,7 +50,7 @@ class DiscordAlertService:
         except Exception as e:
             logger.error(f"Error sending Discord alert: {e}")
 
-    def _build_embed(self, signal: Signal, trade: Trade, wallet: Optional[Wallet]) -> dict:
+    def _build_embed(self, signal: Signal, trade: Trade, wallet: Optional[Wallet], market_slug: Optional[str]) -> dict:
         """
         Constructs the Discord Embed object.
         """
@@ -63,7 +63,12 @@ class DiscordAlertService:
         color = colors.get(signal.risk_level, 0x808080)
 
         # Market Link
-        market_url = f"https://polymarket.com/event/{trade.market_id}" # Simplified, usually needs slug
+        if market_slug:
+             market_url = f"https://polymarket.com/event/{market_slug}"
+        else:
+             # Fallback: Don't use ID if it looks like a hash (starts with 0x or plain number) as it causes 404s.
+             # Better to link to home or search.
+             market_url = f"https://polymarket.com/?q={trade.market_id}" 
         
         # Wallet Info
         wallet_link = f"https://polymarket.com/profile/{trade.maker_address}"

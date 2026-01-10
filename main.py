@@ -22,7 +22,6 @@ async def shutdown(monitor, client):
     logger.info("Shutdown complete.")
 
 async def main():
-    setup_logger()
     logger.info("Initializing PolySense...")
     logger.info(f"Environment: {settings.ENV}")
     
